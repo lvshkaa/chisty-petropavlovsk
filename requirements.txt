@@ -1,0 +1,11 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+openpyxl>=3.1
+xlrd>=2.0
+python-multipart>=0.0.9
+reportlab>=4.0
+pdfplumber>=0.11
+# только для сборки установщика:
+pyinstaller>=6.0
+pystray>=0.19
+pillow>=10.0

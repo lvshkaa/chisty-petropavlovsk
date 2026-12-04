@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+data/
+build/tmp/
+build/golive/
+dist/
+нужное/
+*.db
+*.bak
+.claude/
+*.exe
+*.7z
+upload-to-github.bat
+upload-all.bat
