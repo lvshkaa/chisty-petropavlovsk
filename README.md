@@ -1,40 +1,49 @@
-# Платежи — автоматический разнос оплат для «Чистого Петропавловска»
+# Payments — automatic payment matching for a waste-collection company
 
-Программа для компании по вывозу мусора в Петропавловске. Работает у заказчика каждый день.
+Desktop + LAN web app for **Chisty Petropavlovsk**, a waste-collection company in Petropavlovsk, Kazakhstan.
+It is used by the client's staff every day.
 
-## Задача
+**Result: manual payment entry is gone. This saves the team 2–3 hours of work every day.**
 
-Абоненты платят через Kaspi, Halyk, BCC, Казпочту, Касса24. Банки присылают выписки и реестры на почту в разных форматах (xls, xlsx, pdf, html). Раньше сотрудники вручную переносили каждый платёж на лицевой счёт абонента в старой программе. На это уходило 2–3 часа в день.
+## The problem
 
-## Что сделал
+Residents pay through five channels (Kaspi, Halyk, BCC, Kazpost, Kassa24). Each bank sends statements and
+registers by email in its own format: xls, xlsx, pdf, html, sometimes inside password-protected archives.
+Staff used to copy every payment by hand into the old billing program and attach it to the resident's account.
 
-- Программа сама забирает выписки с почты (IMAP), распаковывает архивы, определяет банк.
-- Парсер читает файлы всех банков, сам находит нужные колонки: лицевой счёт, сумма, дата, назначение платежа.
-- Платёж привязывается к абоненту и к месяцу, за который он заплачен. Если счёт не нашёлся, программа подсказывает похожих абонентов.
-- Сверка с банком, долги, квитанции в PDF, архив, ежедневные резервные копии.
-- Несколько рабочих мест: один компьютер работает как сервер, остальные подключаются по локальной сети.
-- Установщик для Windows и автообновление. Если что-то ломается, мне приходит уведомление в Telegram.
-- Перенёс старую базу абонентов из прошлой программы (`tools/import_ms.py`).
+## What the app does
 
-## Результат
+- **Collects statements automatically.** It reads the mailbox over IMAP, unpacks zip/7z archives and detects which bank a file came from.
+- **Parses every bank format.** It finds the right columns by their header words (account number, payer name, date, amount, purpose) instead of fixed positions, so a new layout does not break it.
+- **Matches each payment to a resident and a month.** When the account number is wrong, it suggests the most likely residents from four signals:
+  - the same wrong number was matched by hand before;
+  - the same payer paid for this resident before;
+  - the number is one typo away (missing, extra or swapped digit);
+  - the payer's name matches the resident's name.
+- **Billing like the old system.** Charges are residents × tariff, split by days when the number of residents changes mid-month. It also handles recalculations, debts, account statements and PDF receipts.
+- **Bank reconciliation.** It compares the sum of bank registers with the money that actually reached the company account, taking bank fees and transfer delays into account.
+- **Several workplaces.** One computer is the server, the others connect over the local network.
+- **Ready for non-technical users.** Windows installer (PyInstaller + Inno Setup), daily backups, and auto-update that checks a sha256, backs up the database and rolls back if the update fails.
+- **Monitoring.** Server problems and a monthly report go to me in Telegram. Only technical data is sent, never residents' names, addresses or accounts.
+- **Migration.** The full resident database was imported from the previous program, Municipal Service on SQL Server (`tools/import_ms.py`, `tools/go_live.py`).
 
-Ручного ввода платежей больше нет: всё разносится автоматически. Экономия 2–3 часа работы в день.
+## Stack
 
-## Стек
+Python · FastAPI · SQLite · openpyxl / xlrd / pdfplumber (bank files) · reportlab (PDF) ·
+vanilla JS frontend · PyInstaller + Inno Setup · IMAP · Telegram Bot API
 
-Python, FastAPI, SQLite, openpyxl / xlrd / pdfplumber, reportlab, PyInstaller + Inno Setup, JS без фреймворков.
+## Run the demo
 
-## Запуск
-
-```
+```bash
 pip install -r requirements.txt
 python server.py
 ```
 
-Открыть http://localhost:8765, логин `admin` / пароль `admin`.
+Open http://localhost:8765 and log in with `admin` / `admin`.
 
-В папке `demo/` лежат примеры выписок с выдуманными данными: их можно загрузить и посмотреть, как программа разносит платежи. Создаются скриптом `demo_data.py`.
+The `demo/` folder has sample bank statements with **made-up data** (created by `demo_data.py`).
+Upload them to see how payments are parsed and matched.
 
-Инструкция для сотрудников заказчика: [ИНСТРУКЦИЯ.md](ИНСТРУКЦИЯ.md)
+Real resident data and bank statements are not in this repository.
 
-> Реальные данные абонентов и банковские выписки в репозиторий не входят.
+Staff instructions (in Russian): [ИНСТРУКЦИЯ.md](ИНСТРУКЦИЯ.md)
